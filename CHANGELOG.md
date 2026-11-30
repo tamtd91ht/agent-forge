@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.0 — 2026-11-30
+
+MCP servers no longer follow `@latest`: a new server release reaches a project only through a
+plan, and `validate` keeps it that way for future capabilities.
+
+### Added
+- `validate` warns when an MCP server or hook asset launches a package through `npx`, `bunx`,
+  `pnpm dlx`, `yarn dlx`, `uvx` or `pipx run` without an exact version (`@latest`, a range or a
+  bare name): a new upstream release would otherwise run in the project without a plan. Idea
+  from scouting Graphify-Labs/graphify, whose plugin pins `==0.9.123`.
+- `docs/contributing-capabilities.md`: advisory hooks carry a per-session nudge budget (reset on
+  compaction, fail open); package runners name an exact version.
+- `docs/rejections/graphify-skill-and-hooks.md`; graphify's local MCP and benchmark method under
+  *Watching*.
+
+### Changed
+- `mcp.context7` 1.1.0: pinned to `@upstash/context7-mcp@4.9.1`.
+- `mcp.playwright` 1.1.0: pinned to `@playwright/mcp@0.0.86`.
+
 ## 0.8.0 — 2026-10-29
 
 The house UI style can now be checked on the running app and has its first measured evidence.
