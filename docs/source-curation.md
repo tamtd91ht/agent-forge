@@ -115,8 +115,8 @@ skill and run nothing; the rest is under *Watching* or in `rejections/`.
 | `forge.hook.guard-secrets-python` / `-node` | workspace | hook (class `hook`): PreToolUse script blocks edits to `.env*`, keys, credentials; Python variant for Python projects, Node variant for JS/TS (mutually conflicting) | stdlib / dependency-free, exit 2 blocks the tool call, never reads the file |
 | `forge.hook.python-ruff-format` | workspace | hook: PostToolUse `ruff format` on the edited `.py`; no-op without ruff | single file, no network |
 | `forge.hook.node-prettier-format` | workspace | hook: PostToolUse runs the project's `node_modules/.bin/prettier` on the edited file; no-op if absent | never uses npx |
-| `mcp.context7` | ECC `mcp-configs/mcp-servers.json` (template) | mcp (class `mcp`): `npx -y @upstash/context7-mcp@latest`, always | docs lookup for any project; network, downloads on first use |
-| `mcp.playwright` | ECC `mcp-configs/mcp-servers.json` (template) | mcp: `npx -y @playwright/mcp@latest`, frontend/fullstack only | browser automation; `--browser chrome` flag dropped |
+| `mcp.context7` | ECC `mcp-configs/mcp-servers.json` (template) | mcp (class `mcp`): `npx -y @upstash/context7-mcp@4.9.1`, always | docs lookup for any project; network, downloads on first use |
+| `mcp.playwright` | ECC `mcp-configs/mcp-servers.json` (template) | mcp: `npx -y @playwright/mcp@0.0.86`, frontend/fullstack only | browser automation; `--browser chrome` flag dropped |
 | `karpathy.principles` | andrej-karpathy-skills `CLAUDE.md` | adapted, `section_merge` into `CLAUDE.md` / `AGENTS.md`, both, always; conflicts with `karpathy.guidelines` | always-on beats a skill that may not trigger; ~45 lines, wording of the principles unchanged |
 | `karpathy.guidelines` | andrej-karpathy-skills `skills/karpathy-guidelines/SKILL.md` | verbatim, both, tag-only (`--want guidelines-skill`) | for projects that keep instruction files minimal; an explicit request outranks the section |
 | `forge.hook.guard-dangerous-git` | workspace (idea from mattpocock `misc/git-guardrails-claude-code`) | hook (class `hook`), tag-only (`--want git-guard`) | PreToolUse on Bash: blocks force-push, remote ref deletion, `reset --hard`, `clean -f`, `branch -D`, wholesale `checkout`/`restore`, `stash drop/clear`; plain `git push` passes; stdlib, fails open |
@@ -156,6 +156,8 @@ One record per item, with the reason and what would have to change, lives in
 | kwp `.github/policy/{prompt.md,schema.json}` | an LLM plugin-review rubric with a JSON verdict (hook gating, undisclosed telemetry, description vs behaviour, cross-service credential use); use it as a curation checklist, never as a gate (an LLM does not decide what is safe) |
 | kwp `~~category` connector placeholders | tool-agnostic skills that name a category (`~~monitoring`) instead of a product; needs parameterised assets at plan time, which verbatim copies do not have |
 | kwp `data/skills/data-context-extractor` | bootstraps a company-specific data skill from the warehouse schema and analyst answers; close to `import` (ADR-0011) but needs a warehouse MCP and writes a packaged `.skill` zip |
+| graphify local MCP (`graphify-mcp`, Apache-2.0) | deterministic tree-sitter code graph with EXTRACTED/INFERRED edges; needs the user-built `graph.json` and a uv runtime; overlaps codegraph. Conditions in [rejections/graphify-skill-and-hooks.md](rejections/graphify-skill-and-hooks.md) |
+| graphify `BENCHMARKS.md` | one harness for every system, LLM judge blind-validated by a second judge (κ 0.81); reference for the deferred evaluation engine next to ponytail's |
 | superpowers `writing-plans` / `executing-plans` / `subagent-driven-development` / `using-git-worktrees` / `finishing-a-development-branch` | one chain of 6+ skills with scripts that write `.superpowers/` into the working tree; revisit as a single capability if a chain with scripts is ever allowed |
 
 ## Re-curation workflow

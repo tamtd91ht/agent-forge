@@ -164,6 +164,49 @@ def test_oversized_skill_is_a_warning(tmp_path: Path) -> None:
     assert len(big) == 2 and "assets/claude_code/big/SKILL.md" in big[0]
 
 
+def test_unpinned_package_runners_are_warnings(tmp_path: Path) -> None:
+    import json
+
+    mcp = {
+        "mcpServers": {
+            "latest": {"command": "npx", "args": ["-y", "@scope/srv@latest"]},
+            "bare": {"command": "uvx", "args": ["--from", "tool[mcp]", "tool-mcp"]},
+            "range": {"command": "pnpm", "args": ["dlx", "srv@^1.2.0"]},
+            "npm-ok": {"command": "npx", "args": ["-y", "@scope/srv@1.2.3"]},
+            "uv-ok": {"command": "uvx", "args": ["--from", "tool[mcp]==0.9.1", "tool-mcp"]},
+            "local": {"command": "node", "args": ["server.js"]},
+        }
+    }
+    hooks = {
+        "hooks": {
+            "PreToolUse": [
+                {"hooks": [{"type": "command", "command": "uvx tool hook-guard read"}]},
+                {"hooks": [{"type": "command", "command": 'python "$DIR/guard.py"'}]},
+            ]
+        }
+    }
+    write_capability(
+        tmp_path / "r",
+        base_manifest("t.run"),
+        {
+            **skill_assets("run"),
+            "claude_code/mcp.json": json.dumps(mcp),
+            "claude_code/hooks.json": json.dumps(hooks),
+        },
+    )
+    rep = validate_registry(load_registry(tmp_path / "r"))
+    assert rep.ok, rep.errors
+    flagged = sorted(
+        w.split(" launches ")[1].split(" without")[0] for w in rep.warnings if "exact version" in w
+    )
+    assert flagged == ["'@scope/srv@latest'", "'srv@^1.2.0'", "'tool'", "'tool[mcp]'"]
+
+
+def test_real_registry_pins_every_package_runner() -> None:
+    rep = validate_registry(load_registry(REAL_REGISTRY))
+    assert not [w for w in rep.warnings if "exact version" in w]
+
+
 def test_verification_skills_are_not_equivalents_of_each_other() -> None:
     import re
 

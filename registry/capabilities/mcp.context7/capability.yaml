@@ -2,7 +2,7 @@ schema_version: "1"
 id: mcp.context7
 name: Context7 documentation MCP
 description: Project-scoped MCP server that gives the agent live, version-specific library documentation lookup (resolve-library-id, query-docs).
-version: 1.0.0
+version: 1.1.0
 kind: mcp
 category: knowledge.mcp
 purpose: Reduces hallucinated API usage by letting the agent fetch current docs for the libraries the project actually depends on.
@@ -21,10 +21,10 @@ license:
 review:
   reviewed_at: "2026-10-16"
   reviewer: agent-forge maintainers
-  rationale: Stdio server launched with `npx -y @upstash/context7-mcp@latest`; it downloads the package on first use and calls the Context7 API over the network, which is why it is its own approval class (`approve --mcp`) and Claude Code will additionally ask the user to trust the project server. No API key required for basic use. Merged into .mcp.json; other servers are preserved; a pre-existing `context7` entry with a different config is a planning conflict, never overwritten.
-  risk_rationale: "Launches a process from npm (`npx -y`, latest) that calls an external API. Gated by approve --mcp plus Claude Code's project-server trust prompt; no credentials passed."
+  rationale: Stdio server launched with `npx -y @upstash/context7-mcp@4.9.1`; it downloads the package on first use and calls the Context7 API over the network, which is why it is its own approval class (`approve --mcp`) and Claude Code will additionally ask the user to trust the project server. No API key required for basic use. Merged into .mcp.json; other servers are preserved; a pre-existing `context7` entry with a different config is a planning conflict, never overwritten.
+  risk_rationale: "Launches a process from npm (`npx -y`, pinned 4.9.1) that calls an external API. Gated by approve --mcp plus Claude Code's project-server trust prompt; no credentials passed."
   notes:
-    - "Upstream template pins no version (@latest); pin in a fork if reproducibility matters."
+    - "Upstream template uses @latest; 1.1.0 pins 4.9.1 (the version @latest resolved to on 2026-11-30) so a new server release reaches a project only through upgrade -> approve -> apply."
 applicability:
   always: true
   tags: [docs, mcp, knowledge]
@@ -59,5 +59,5 @@ risk: medium
 benefit_score: 6
 maintenance_cost: 1
 integrity:
-  assets_sha256: f29a598a908df1ea7d9ab87dc1674099cddf93bddc33746c8bbe04db86fb7dcf
-  pinned_at: "2026-10-16"
+  assets_sha256: c7f3102bdcc5a246f1ee0ecf155f1944343907ced0deb2c526041f9f26fa56b8
+  pinned_at: "2026-11-30"

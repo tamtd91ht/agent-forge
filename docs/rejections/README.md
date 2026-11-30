@@ -33,3 +33,4 @@ merely interesting but not ready are listed under *Watching* in
 - [superpowers-bootstrap-and-runtime.md](superpowers-bootstrap-and-runtime.md)
 - [ponytail-hooks-and-runtime.md](ponytail-hooks-and-runtime.md)
 - [kwp-role-plugins.md](kwp-role-plugins.md)
+- [graphify-skill-and-hooks.md](graphify-skill-and-hooks.md)

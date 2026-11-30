@@ -59,6 +59,16 @@ looks installed and does nothing.
   will be written; the file on disk is the past. Never open the target path from a guard.
 - **Fail open on your own bugs.** A malformed payload, a missing interpreter, an exception:
   exit 0. The guard is a rail, not the sandbox (`docs/security.md`, runtime boundary).
+- **Advice has a budget; a refusal does not.** A hook that only suggests (exit 0 with context,
+  no block) and fires on frequent calls (Read, Grep, Bash) is paid in tokens every time, and
+  ADR-0003 does not count it. Cap it per session (`session_id`, plus `agent_id` for subagents;
+  upstream graphify uses 5), keep the counter in the project, reset it on `SessionStart`
+  matcher `compact` (the model no longer sees the earlier nudges), and fail open if the counter
+  cannot be read. A guard that blocks a real violation is not capped.
+- **Launch packages at an exact version.** An MCP server or hook started through `npx`,
+  `bunx`, `pnpm dlx`, `uvx` or `pipx run` names `pkg@1.2.3` / `pkg==1.2.3`, never `@latest` or a
+  bare name: otherwise a new upstream release runs in the project without a plan. `validate`
+  warns.
 - **Edit/Write guards do not see Bash.** `tee`, `>`, `sed -i`, `cp` write files through the
   Bash tool and bypass every Edit/Write hook. Say so in `review.notes`; a Bash guard that
   recognises those forms is a separate, heuristic hook.
@@ -78,6 +88,7 @@ looks installed and does nothing.
 | Integrity pin matches assets | `validate`, `pin_integrity.py --check` (own CI job) | assets changed after pinning |
 | Registry files are LF | `registry-integrity` job | a CRLF file is committed (the pin would match no clone) |
 | Risk rationale above `low` | `validate` | missing |
+| MCP servers / hooks launched via `npx`, `uvx`, `dlx`, `pipx run` name an exact version | `validate` (warning) | `@latest`, a range or a bare package name |
 | Every destination renders and passes its adapter's rules | `tests/conformance` | a platform cannot express the kind |
 | Example projects still match their reviewed expectations | `scripts/matching_report.py` | the resolver's choices changed |
 

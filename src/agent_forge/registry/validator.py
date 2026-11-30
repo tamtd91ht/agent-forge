@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
+import json
 import re
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -59,6 +62,7 @@ def validate_registry(reg: Registry) -> RegistryReport:
             else:
                 _check_markdown_links(cid, lc.assets_dir, rep)
                 _check_license_notice(cid, cap, lc.assets_dir, rep)
+                _check_unpinned_runners(cid, lc.assets_dir, rep)
                 if cap.provenance == Provenance.UPSTREAM:
                     _check_platform_copies(cid, lc.assets_dir, rep)
             for dest in cap.destinations:
@@ -157,6 +161,85 @@ def _check_markdown_links(cid: str, assets_dir: Path, rep: RegistryReport) -> No
             if not (md.parent / path).exists():
                 rel = md.relative_to(assets_dir).as_posix()
                 rep.errors.append(f"{cid}: broken link in assets/{rel}: {target}")
+
+
+# A package runner downloads and executes whatever version the spec resolves to at launch time.
+_EXACT_NPM = re.compile(r"^(@[\w.-]+/)?[\w.-]+@\d+\.\d+\.\d+([-+][\w.-]+)?$")
+_PACKAGE_FLAGS = {"-p", "--package", "--from", "--spec"}  # the value is the package
+_RUNNER_VALUE_FLAGS = {"--with", "--python"}  # flags whose value is not the package
+
+
+def _runner_package(argv: list[str]) -> str | None:
+    """The package spec a runner command launches, or None when argv runs no package runner."""
+    if not argv:
+        return None
+    exe = Path(argv[0]).name.lower().removesuffix(".cmd").removesuffix(".exe")
+    rest = argv[1:]
+    subcommand = {"pnpm": "dlx", "yarn": "dlx", "pipx": "run"}.get(exe)
+    if subcommand and rest[:1] == [subcommand]:
+        rest = rest[1:]
+    elif exe not in ("npx", "bunx", "uvx"):
+        return None
+    it = iter(rest)
+    for arg in it:
+        if arg in _PACKAGE_FLAGS:
+            return next(it, None)
+        if arg in _RUNNER_VALUE_FLAGS:
+            next(it, None)
+        elif not arg.startswith("-"):
+            return arg
+    return None
+
+
+def _is_pinned(spec: str) -> bool:
+    if "==" in spec:  # uvx / pipx: name==1.2.3 or name[extra]==1.2.3
+        return True
+    return bool(_EXACT_NPM.match(spec))
+
+
+def _runner_commands(doc: object) -> list[list[str]]:
+    """argv of every MCP server and hook command declared in a JSON asset."""
+    found: list[list[str]] = []
+    if not isinstance(doc, dict):
+        return found
+    servers = doc.get("mcpServers")
+    if isinstance(servers, dict):
+        for srv in servers.values():
+            if isinstance(srv, dict) and isinstance(srv.get("command"), str):
+                args = srv.get("args") if isinstance(srv.get("args"), list) else []
+                found.append([srv["command"], *[str(a) for a in args]])
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            if node.get("type") == "command" and isinstance(node.get("command"), str):
+                with contextlib.suppress(ValueError):  # unbalanced quotes: not a runner
+                    found.append(shlex.split(node["command"]))
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(doc.get("hooks"))
+    return found
+
+
+def _check_unpinned_runners(cid: str, assets_dir: Path, rep: RegistryReport) -> None:
+    """MCP servers and hooks launched through npx / uvx / dlx / pipx run should name an exact
+    version: `@latest` or a bare name changes what runs in the user's project without a plan."""
+    for f in sorted(assets_dir.rglob("*.json")):
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue  # malformed JSON is reported by the adapter checks
+        for argv in _runner_commands(doc):
+            spec = _runner_package(argv)
+            if spec and not _is_pinned(spec):
+                rel = f.relative_to(assets_dir).as_posix()
+                rep.warnings.append(
+                    f"{cid}: assets/{rel} launches {spec!r} without an exact version "
+                    "(pin it, e.g. pkg@1.2.3 or pkg==1.2.3, so upgrades go through a plan)"
+                )
 
 
 def _check_content_safety(cid: str, assets_dir: Path, acks: list, rep: RegistryReport) -> None:
